@@ -23,6 +23,9 @@
 .onboarding-steps b{color:#5b3420}
 .onboarding-steps span{font-weight:600;color:#7e5a40;font-size:.88em;line-height:1.45}
 .onboarding-dialog .onboarding-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.onboarding-difficulty form{max-height:min(78dvh,660px);overflow:auto;padding:2px 4px 4px 2px}
+.onboarding-difficulty h3{margin:2px 0 -2px;font-size:1em;color:#5b3420}
+.onboarding-difficulty .onboarding-level{min-height:44px;padding:6px 9px}
 .onboarding-level{
   position:relative;display:flex;align-items:center;gap:7px;
   min-height:52px;padding:8px 11px;border:2px solid #efd39b;border-radius:16px;
@@ -41,6 +44,7 @@
 .onboarding-finish button[type="submit"]{margin-top:4px}
 @media(max-width:380px){
   .onboarding-dialog .onboarding-levels{grid-template-columns:1fr}
+  .onboarding-difficulty .onboarding-levels{grid-template-columns:repeat(2,minmax(0,1fr))}
   .onboarding-dialog .family-row{flex-wrap:wrap;justify-content:center}
   .onboarding-dialog .family-row input{width:100%}
 }

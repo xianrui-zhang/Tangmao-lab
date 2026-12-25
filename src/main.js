@@ -24,7 +24,7 @@ import './fairyNature.css'
 import './queenQuiz.css'
 import './bloomPuzzle.css'
 import {startKingdom} from './kingdomView.js'
-import {canVisitKingdom,startStarHunt,summonGem,canSkill,invitationCost} from './game.js'
+import {canVisitKingdom,startStarHunt,summonGem,canSkill,invitationCost,grades} from './game.js'
 import './toybox.css'
 import {petTouch} from './petTouch.js'
 import {toyBox,touchLine,sadLine} from './toybox.js'
@@ -1446,7 +1446,7 @@ function run(value,confirmed=false){
       const n=hint(s,q)
       if(n==null)break
       commit()
-      const el=game.querySelector('[data-act="answer:'+n+'"]')
+      const el=game.querySelector('[data-act="answer:'+q.options.indexOf(n)+'"]')
       if(el){el.classList.add('ruled-out');el.disabled=true}
       game.querySelector('[data-act="hint"]')?.remove()
       say('这个不对，再看看另外两个吧。')
@@ -1495,7 +1495,8 @@ function run(value,confirmed=false){
       if(page==='settings')show(page,'',false)
       if(s.sound)play('open')
       break
-    case 'level':s.level=k;q=null;notifyChanged('已选好难度','check');break
+    case 'grade':if(Object.hasOwn(grades,k)){s.grade=k;q=null;notifyChanged('已选好年级','check')}break
+    case 'level':s.grade=null;s.level=k;q=null;notifyChanged('已选好难度','check');break
     case 'backup':backup();break
     case 'restore':loadSave();break
     case 'confirm':confirmRestore();break
@@ -1513,7 +1514,9 @@ function run(value,confirmed=false){
       if(!['math','fishing','cropQuiz'].includes(page)||!q)break
       if(checkCropTime())break
       const answerFn=page==='cropQuiz'?answerCrop:page==='fishing'?answerFishing:answer
-      const result=answerFn(s,q,Number(k))
+      const n=q.options[Number(k)]
+      if(n===undefined)break
+      const result=answerFn(s,q,n)
       if(result===null)break
       if(result){
         q.reward=result
@@ -1529,7 +1532,7 @@ function run(value,confirmed=false){
         const btn=dialog.querySelector('[data-act="answer:'+k+'"]')
         btn.disabled=true;btn.classList.add('oops')
         $('#quiz-feedback').textContent='再试一次'
-        say(q.a+q.b<=20||q.a<=20&&q.op==='-'?'没关系，点点水果，数一数。':'再试一次，你可以的。')
+        say(!q.text&&(q.a+q.b<=20||q.a<=20&&q.op==='-')?'没关系，点点水果，数一数。':'再试一次，你可以的。')
       }
       break
     }

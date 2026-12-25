@@ -12,6 +12,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "dependencies": {
+    "edu-bank": "file:../edu-bank",
     "three": "^0.180.0"
   },
   "devDependencies": {

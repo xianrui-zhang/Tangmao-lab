@@ -1,5 +1,5 @@
 import {normalizeProfile} from './profile.js'
-import {nextQuestion} from './math.js'
+import {nextQuestion, evaluate, sameValue, toRatio} from './math.js'
 import {mushroomLevels} from './mushroom.js'
 import {freshDive,validDive,seaMenu} from './diving.js'
 import {validBoard,validLegacyBoard,linkLevels,isCleared,findPair} from './link.js'
@@ -74,6 +74,11 @@ export const cost={
   ball:260,duck:280,frisbee:300,scarf:950,flower:975,bow:1000,cape:1025,bee:1050
 }
 export const levels={plus:'10 以内加法','10':'10 以内加减','20':'20 以内加减','50':'50 以内加减','100':'100 以内加减'}
+export const grades={
+  g1a:'一年级上',g1b:'一年级下',g2a:'二年级上',g2b:'二年级下',
+  g3a:'三年级上',g3b:'三年级下',g4a:'四年级上',g4b:'四年级下',
+  g5a:'五年级上',g5b:'五年级下',g6a:'六年级上',g6b:'六年级下'
+}
 export const rewardLimits=[5,10,15]
 export const poolHintPrice=50
 export const invitationCost=10
@@ -136,7 +141,7 @@ export function useSkill(s,id,now=Date.now()){
 function member(id){return {name:animals[id].name,affection:25,fullness:80,moodUntil:Date.now()+fullMoodTime,outfit:'none',fed:0,played:0}}
 export function newGame(){
   return {
-    profile:null,version:1,rangeVersion:2,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'50',coins:0,
+    profile:null,version:1,rangeVersion:2,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'50',grade:null,coins:0,
     xp:0,xpDay:{date:today(),count:0},
     limit:defaultLimit,daily:newDay(),cropDay:{date:today(),count:0},fishingDay:{date:today(),count:0},
     mushroomDay:{date:today(),count:0},harvestToday:newHarvest(),blessing:{date:'',surprise:''},
@@ -191,8 +196,13 @@ function validDaily(daily,total){
 }
 export function validate(state){
   const has=(dict,k)=>typeof k==='string'&&Object.hasOwn(dict,k)
-  const expression=q=>int(q?.a,100)&&int(q?.b,100)&&['+','-'].includes(q.op)&&int(q.op==='+'?q.a+q.b:q.a-q.b,100)
-  if(!state||state.version!==1||!has(levels,state.level)||!has(animals,state.active)||
+  const validOp=q=>q&&typeof q==='object'&&(typeof q.text==='string'&&q.text.length>0&&q.text.length<=500||
+    ['+','-','×','÷'].includes(q.op)&&!!toRatio(q.a)&&!!toRatio(q.b))
+  const expression=q=>validOp(q)&&(q.text
+    ? typeof q.answer==='string'&&q.answer.length<=100
+    : sameValue(evaluate(q.a,q.op,q.b),q.answer))
+  if(!state||state.version!==1||!has(levels,state.level)||
+    (state.grade!==null&&state.grade!==undefined&&!has(grades,state.grade))||!has(animals,state.active)||
     typeof state.sound!=='boolean'||typeof state.music!=='boolean'||typeof state.today!=='string'||
     !['coins','total','first','harvests','rounds'].every(k=>int(state[k]))||
     (Object.hasOwn(state,'limit')&&!rewardLimits.includes(state.limit))||
@@ -210,14 +220,15 @@ export function validate(state){
       (p.outfit==='none'||(gear.includes(p.outfit)&&state.bag[p.outfit])))||
     !Array.isArray(state.taken)||state.taken.length>2||new Set(state.taken).size!==state.taken.length||
     !state.taken.every(k=>['leaf','wood','shell'].includes(k))||
-    state.first>state.total||(state.last!==null&&!expression(state.last))||
+    state.first>state.total||(state.last!==null&&!validOp(state.last))||
     !Array.isArray(state.recent)||state.recent.length>10||state.recent.length>state.total||
-    !state.recent.every(q=>expression(q)&&q.answer===(q.op==='+'?q.a+q.b:q.a-q.b)&&typeof q.ok==='boolean'&&
+    !state.recent.every(q=>expression(q)&&typeof q.ok==='boolean'&&
       (!Object.hasOwn(q,'miss')||typeof q.miss==='boolean'&&!(q.miss&&q.ok))))throw Error('存档不完整')
   const firstInHistory=state.recent.filter(q=>q.ok).length
   if(firstInHistory>state.first||state.recent.length-firstInHistory>state.total-state.first)throw Error('练习记录不完整')
   if(!Object.hasOwn(state,'morningAt'))state.morningAt=0
   if(!int(state.morningAt,8e15))throw Error('小岛时间不完整')
+  if(!Object.hasOwn(state,'grade'))state.grade=null
   if(!Object.hasOwn(state,'ownsShip'))state.ownsShip=false
   if(!Object.hasOwn(state,'reefStars'))state.reefStars=0
   if(!Object.hasOwn(state,'diving'))state.diving=freshDive()
@@ -604,7 +615,7 @@ export function gather(s,id){
 }
 const currentQuestions=new WeakMap()
 export function question(s){
-  const q={...nextQuestion(s.level,s.last),tried:[],hint:null,done:false}
+  const q={...nextQuestion(s.grade||s.level,s.last),tried:[],hint:null,done:false}
   currentQuestions.set(s,{q,date:today()})
   return q
 }
@@ -718,7 +729,7 @@ export function dailyStatus(s){
 function recordAnswer(s,q,n,singleTry=false){
   if(!q||q.done||n===q.hint||!Array.isArray(q.options)||!q.options.includes(n)||
     !Array.isArray(q.tried)||q.tried.includes(n))return null
-  const miss=n!==q.answer
+  const miss=String(n)!==String(q.answer)
   if(miss){
     q.tried.push(n)
     if(!singleTry)return false
@@ -726,7 +737,7 @@ function recordAnswer(s,q,n,singleTry=false){
   q.done=true;s.total++
   const ok=!q.tried.length
   if(ok)s.first++
-  s.last={a:q.a,b:q.b,op:q.op}
+  s.last=q.text?{text:q.text}:{a:q.a,b:q.b,op:q.op}
   const record={...s.last,answer:q.answer,ok}
   if(miss)record.miss=true
   else addXp(s,5)

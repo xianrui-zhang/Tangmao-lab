@@ -1,6 +1,6 @@
 import {icon} from './icons.js'
 import {openAvatarEditor} from './avatarEditor.js'
-import {levels} from './game.js'
+import {levels, grades} from './game.js'
 import './parents.css'
 import './onboarding.css'
 
@@ -28,7 +28,7 @@ function welcomeDialog() {
         '<ol class="onboarding-steps">' +
           '<li><b>形象和昵称</b><span>给小岛主起个名字，挑一身喜欢的打扮。</span></li>' +
           '<li><b>家长密码和游玩时间</b><span>设置家长密码、每日时长和游玩截止时间。</span></li>' +
-          '<li><b>题目难度</b><span>选一个合适的数学题难度。</span></li>' +
+          '<li><b>年级或难度</b><span>按年级出题，或选一个合适的数学题难度。</span></li>' +
           '<li><b>星光时间银行</b><span>完成小任务攒星光，家长可以选择是否允许加时。</span></li>' +
         '</ol>' +
         '<small>设置只保存在本机的这个浏览器里。完成后就可以上岛玩啦。</small>' +
@@ -173,28 +173,36 @@ function difficultyDialog(s, commit) {
     const dialog = document.createElement('dialog')
     dialog.className = 'family-dialog onboarding-dialog onboarding-difficulty'
     dialog.setAttribute('aria-labelledby', 'onboarding-difficulty-title')
-    const current = Object.hasOwn(levels, s.level) ? s.level : '50'
+    const current = s.grade ? 'grade:' + s.grade : 'level:' + (Object.hasOwn(levels, s.level) ? s.level : '50')
+    const option = (value, label) =>
+      '<label class="onboarding-level">' +
+        '<input type="radio" name="onboarding-level" value="' + value + '"' + (value === current ? ' checked' : '') + '>' +
+        '<span>' + label + '</span>' +
+      '</label>'
     dialog.innerHTML =
       '<form>' +
-        '<header><h2 id="onboarding-difficulty-title" tabindex="-1">' + icon('math') + '选择题目难度</h2></header>' +
-        '<p>选一个现在做起来刚刚好的难度。之后可以在岛上的设置里调整。</p>' +
-        '<div class="onboarding-levels" role="radiogroup" aria-label="题目难度">' +
-          Object.entries(levels).map(([key, label]) =>
-            '<label class="onboarding-level">' +
-              '<input type="radio" name="onboarding-level" value="' + key + '"' + (key === current ? ' checked' : '') + '>' +
-              '<span>' + label + '</span>' +
-            '</label>'
-          ).join('') +
+        '<header><h2 id="onboarding-difficulty-title" tabindex="-1">' + icon('math') + '选择年级或难度</h2></header>' +
+        '<p>按年级出题更贴合课本，也可以直接按数学题难度选。之后可以在岛上的设置里调整。</p>' +
+        '<h3>按年级出题</h3>' +
+        '<div class="onboarding-levels" role="radiogroup" aria-label="年级">' +
+          Object.entries(grades).map(([key, label]) => option('grade:' + key, label)).join('') +
         '</div>' +
-        '<button type="submit">' + icon('check') + '用这个难度</button>' +
+        '<h3>或按数学难度</h3>' +
+        '<div class="onboarding-levels" role="radiogroup" aria-label="题目难度">' +
+          Object.entries(levels).map(([key, label]) => option('level:' + key, label)).join('') +
+        '</div>' +
+        '<button type="submit">' + icon('check') + '用这个设置</button>' +
       '</form>'
     escapeBlocked(dialog)
     const form = dialog.querySelector('form')
     form.addEventListener('submit', ev => {
       ev.preventDefault()
       const picked = dialog.querySelector('input[name="onboarding-level"]:checked')?.value
-      if (!Object.hasOwn(levels, picked)) return
-      s.level = picked
+      if (!picked) return
+      const [kind, key] = picked.split(':')
+      if (kind === 'grade' && Object.hasOwn(grades, key)) s.grade = key
+      else if (kind === 'level' && Object.hasOwn(levels, key)) { s.grade = null; s.level = key }
+      else return
       commit?.()
       removeDialog(dialog)
       resolve()

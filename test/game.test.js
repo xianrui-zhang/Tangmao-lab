@@ -6,7 +6,7 @@ import {
   question, answer, cropLeft, cropQuestion, answerCrop, toys, gear, cost, animals, recipes, crops,
   meals, ingredients, resources, homeLimit, cans, food, foodFullness, hungry, canGoOut,
   playerRank, xpLimit, xpThresholds, xpLeft, addXp, canSkill, useSkill, skillCost, skills,
-  waterAll, hint, dailyStatus, today, rewardLimits, login, redeemUnicorn, unicornCost
+  waterAll, hint, dailyStatus, today, rewardLimits, login, redeemUnicorn, unicornCost, grades
 } from '../src/game.js'
 import {
   STAR_BANK_VERSION, LEDGER_LIMIT, LEDGER_BYTE_LIMIT,
@@ -1456,4 +1456,50 @@ test('a trimmed Star Bank ledger keeps the full exported save under the original
   assert.ok(Buffer.byteLength(JSON.stringify(verbose.starBank.ledger), 'utf8') <= LEDGER_BYTE_LIMIT)
   assert.ok(saveBytes(verbose) < 80000, `exported save is ${saveBytes(verbose)} bytes, must stay under 80,000`)
   assert.deepEqual(reload(verbose), verbose)
+})
+
+// ---------------------------------------------------------------------------
+// 按年级出题：存档兼容、答题记录与校验
+// ---------------------------------------------------------------------------
+
+test('grade selection defaults to null and old saves without the field stay valid', () => {
+  const s = newGame()
+  assert.equal(s.grade, null)
+  assert.deepEqual(reload(s), s)
+  const legacy = JSON.parse(JSON.stringify(s))
+  delete legacy.grade
+  assert.deepEqual(reload(legacy), s)
+  legacy.grade = 'g9a'
+  assert.throws(() => validate(legacy))
+})
+
+for (const grade of Object.keys(grades)) {
+  test(grades[grade] + ' generates, answers and reloads questions cleanly', () => {
+    const s = newGame()
+    s.grade = grade
+    assert.deepEqual(reload(s), s)
+    for (let i = 0; i < 12; i++) {
+      const q = question(s)
+      assert.ok(answer(s, q, q.answer))
+      assert.deepEqual(reload(s), s)
+    }
+    assert.equal(s.recent.length, 10)
+  })
+}
+
+test('practice history accepts multiplication, division, decimals and fractions but rejects wrong answers', () => {
+  const s = newGame()
+  s.grade = 'g6b'
+  const examples = [
+    {a: 12, b: 4, op: '×', answer: 48},
+    {a: 12, b: '1/2', op: '÷', answer: 24},
+    {a: 2.5, b: 1.25, op: '+', answer: 3.75},
+    {a: '3/4', b: '1/6', op: '-', answer: '7/12'}
+  ]
+  for (const q of examples) {
+    assert.ok(answer(s, {...q, tried: [], done: false, options: [q.answer, 0, 1]}, q.answer))
+    assert.deepEqual(reload(s), s)
+  }
+  s.recent[0].answer = '7/11'
+  assert.throws(() => validate(s))
 })

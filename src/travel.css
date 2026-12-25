@@ -23,6 +23,8 @@
 .allowance h3{margin:0;white-space:nowrap}
 .options .rules{font-size:16px;line-height:1.6;margin:12px 0 16px;text-align:center}
 .options .ranges{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.options .grades{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.grades .mode{padding:7px 2px;font-size:15px;white-space:nowrap}
 .ranges .mode{grid-column:span 2;padding:5px;font-size:17px}
 .ranges .mode:nth-child(-n+2){grid-column:span 3}
 .quiz .daily{font-size:18px;white-space:nowrap;min-height:41px}
@@ -46,7 +48,8 @@
   .allowance{gap:6px}
   .allowance h3{font-size:16px}
   .allowance .mode{padding:7px 2px;white-space:nowrap}
-  .options .rules,.ranges .mode{font-size:14px}
+  .options .rules,.ranges .mode,.grades .mode{font-size:14px}
+  .options .grades{grid-template-columns:repeat(3,minmax(0,1fr))}
   .quiz .daily{font-size:14px;gap:3px;padding:4px}
   .quiz .daily .icon{width:26px;height:26px}
 }
