@@ -22,7 +22,7 @@ test('a miss spends one cast, closes that question and records a mistake without
   assert.equal(s.first,0)
   assert.equal(s.xp,0)
   assert.equal(fishingLeft(s),4)
-  assert.deepEqual(s.last,{a:q.a,op:q.op,b:q.b})
+  assert.deepEqual(s.last,{text:q.text})
   assert.deepEqual(s.recent,[{...s.last,answer:q.answer,ok:false,miss:true}])
   for(const key of ['coins','daily','cropDay','bag','friends'])assert.deepEqual(s[key],before[key])
   const settled=reload(s)

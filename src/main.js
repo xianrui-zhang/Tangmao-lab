@@ -24,7 +24,7 @@ import './fairyNature.css'
 import './queenQuiz.css'
 import './bloomPuzzle.css'
 import {startKingdom} from './kingdomView.js'
-import {canVisitKingdom,startStarHunt,summonGem,canSkill,invitationCost,grades} from './game.js'
+import {canVisitKingdom,startStarHunt,summonGem,canSkill,invitationCost,grades,subjects} from './game.js'
 import './toybox.css'
 import {petTouch} from './petTouch.js'
 import {toyBox,touchLine,sadLine} from './toybox.js'
@@ -1495,8 +1495,8 @@ function run(value,confirmed=false){
       if(page==='settings')show(page,'',false)
       if(s.sound)play('open')
       break
+    case 'subject':if(Object.hasOwn(subjects,k)){s.subject=k;q=null;notifyChanged('已选好科目','check')}break
     case 'grade':if(Object.hasOwn(grades,k)){s.grade=k;q=null;notifyChanged('已选好年级','check')}break
-    case 'level':s.grade=null;s.level=k;q=null;notifyChanged('已选好难度','check');break
     case 'backup':backup();break
     case 'restore':loadSave();break
     case 'confirm':confirmRestore();break

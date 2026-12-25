@@ -192,6 +192,7 @@ input{display:block;font:inherit;font-size:24px;color:var(--brown);background:#f
 .quiz .big{min-width:163px;height:62px}
 .options h3{margin:3px 0 12px;font-size:20px}
 .modes{grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px}
+.modes.subjects{grid-template-columns:repeat(3,1fr)}
 .mode,.toggle,.guide button{background:#fffef2;border:2px solid #f7df9f;box-shadow:0 3px #eed49b;padding:12px}
 .mode.chosen{border-color:#24bd97}
 .toggle{justify-content:space-between}

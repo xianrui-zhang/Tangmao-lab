@@ -528,7 +528,7 @@ test('wrong answers can be retried without losing progress or collecting twice',
   assert.equal(s.total, 1)
   assert.equal(s.xp,5)
   assert.equal(s.coins, 5)
-  assert.deepEqual(s.last, {a: q.a, b: q.b, op: q.op})
+  assert.deepEqual(s.last, {text: q.text})
   assert.deepEqual(s.recent, [{...s.last, answer: q.answer, ok: false}])
   rejected(s, () => answer(s, q, q.answer), null)
   assert.deepEqual(reload(s), s)
@@ -560,18 +560,17 @@ test('the first ten completions earn 50 coins, with yarn on the fifth and tenth'
   assert.equal(s.level, '50')
   assert.deepEqual(s.daily, freshDay())
   assert.deepEqual(dailyStatus(s), {used:0,limit:10,left:10,maximum:50,login:0,math:0,games:0,total:0,freeHint:true})
-  s.level = 'plus'
+  s.subject = 'chinese'
   const recent = []
   for (let i = 1; i <= 12; i++) {
     const q = question(s)
-    assert.equal(q.op, '+')
-    assert.ok(q.answer <= 10)
+    assert.ok(typeof q.text === 'string' && q.text.length > 0)
     if (i === 5) assert.equal(answer(s, q, q.options.find(n => n !== q.answer)), false)
     const rewarded = i <= 10, bonus = rewarded && i % 5 === 0
     assert.deepEqual(answer(s, q, q.answer), {bonus, coins: rewarded ? 5 : 0, rewarded})
     rejected(s, () => answer(s, q, q.answer), null)
     assert.equal(dailyStatus(s).used,Math.min(i,10))
-    recent.unshift({a: q.a, b: q.b, op: q.op, answer: q.answer, ok: i !== 5})
+    recent.unshift({text: q.text, answer: q.answer, ok: i !== 5})
     s = reload(s)
     assert.deepEqual(s.recent, recent.slice(0, 10))
   }
@@ -783,17 +782,17 @@ test('invalid reward settings and malformed daily counters are rejected on impor
   assert.throws(()=>reload({...s,daily:{...freshDay(),math:5}}))
 })
 
-test('switching to an easier level keeps previously completed harder problems', () => {
+test('switching subject or grade keeps previously completed questions', () => {
   const s = newGame()
-  s.level = '100'
-  const q = {a: 100, b: 28, op: '-', answer: 72, options: [72, 73, 82], tried: [], done: false}
-  assert.ok(answer(s, q, 72))
-  s.level = 'plus'
+  const q = {text: '3 + 4 = ?', sub: '加法', options: ['6', '7', '8'], answer: '7', tried: [], done: false}
+  assert.ok(answer(s, q, '7'))
+  s.subject = 'english'
+  s.grade = 'g1a'
   const restored = reload(s)
-  assert.equal(restored.recent[0].answer, 72)
+  assert.equal(restored.recent[0].text, '3 + 4 = ?')
   const next = question(restored)
-  assert.equal(next.op, '+')
-  assert.ok(next.answer <= 10)
+  assert.ok(typeof next.text === 'string' && next.text.length > 0)
+  assert.equal(next.options.length, 3)
 })
 
 test('adoption charges once and each pet remembers its name, food, clothing and affection', () => {
@@ -1078,14 +1077,15 @@ test('one correct garden answer saves exactly an hour on one plot and records th
   let now=Date.now()
   t.mock.method(Date,'now',()=>now)
   const s=growingGarden()
-  s.level='plus'
+  s.subject='math'
+  s.grade='g1a'
   const before=structuredClone(s)
   const q=cropQuestion(s,1)
   assert.equal(q.plot,1)
   assert.equal(q.crop,'berry')
   assert.equal(q.cropEnd,now+2*hour)
-  assert.equal(q.op,'+')
-  assert.ok(q.a+q.b<=10)
+  assert.ok(typeof q.text==='string' && q.text.length>0)
+  assert.equal(q.options.length,3)
   rejected(s,()=>answer(s,q,q.answer),null)
   rejected(s,()=>answerCrop(s,q,-1),null)
   const wrong=q.options.find(n=>n!==q.answer)
@@ -1105,7 +1105,7 @@ test('one correct garden answer saves exactly an hour on one plot and records th
   assert.equal(s.total,1)
   assert.equal(s.first,0)
   assert.equal(s.xp,5)
-  assert.deepEqual(s.last,{a:q.a,b:q.b,op:q.op})
+  assert.deepEqual(s.last,{text:q.text})
   assert.deepEqual(s.recent,[{...s.last,answer:q.answer,ok:false}])
   for (const key of ['coins','daily','bag','friends','harvestToday']) assert.deepEqual(s[key],before[key])
   const next=cropQuestion(s,1)
@@ -1462,14 +1462,20 @@ test('a trimmed Star Bank ledger keeps the full exported save under the original
 // 按年级出题：存档兼容、答题记录与校验
 // ---------------------------------------------------------------------------
 
-test('grade selection defaults to null and old saves without the field stay valid', () => {
+test('subject and grade have defaults and old saves without the fields stay valid', () => {
   const s = newGame()
-  assert.equal(s.grade, null)
+  assert.equal(s.subject, 'math')
+  assert.equal(s.grade, 'g3a')
   assert.deepEqual(reload(s), s)
   const legacy = JSON.parse(JSON.stringify(s))
+  delete legacy.subject
   delete legacy.grade
+  legacy.grade = null
   assert.deepEqual(reload(legacy), s)
   legacy.grade = 'g9a'
+  assert.throws(() => validate(legacy))
+  legacy.grade = 'g3a'
+  legacy.subject = 'science'
   assert.throws(() => validate(legacy))
 })
 

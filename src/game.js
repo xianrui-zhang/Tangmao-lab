@@ -74,6 +74,7 @@ export const cost={
   ball:260,duck:280,frisbee:300,scarf:950,flower:975,bow:1000,cape:1025,bee:1050
 }
 export const levels={plus:'10 以内加法','10':'10 以内加减','20':'20 以内加减','50':'50 以内加减','100':'100 以内加减'}
+export const subjects={chinese:'语文',math:'数学',english:'英语'}
 export const grades={
   g1a:'一年级上',g1b:'一年级下',g2a:'二年级上',g2b:'二年级下',
   g3a:'三年级上',g3b:'三年级下',g4a:'四年级上',g4b:'四年级下',
@@ -141,7 +142,7 @@ export function useSkill(s,id,now=Date.now()){
 function member(id){return {name:animals[id].name,affection:25,fullness:80,moodUntil:Date.now()+fullMoodTime,outfit:'none',fed:0,played:0}}
 export function newGame(){
   return {
-    profile:null,version:1,rangeVersion:2,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'50',grade:null,coins:0,
+    profile:null,version:1,rangeVersion:2,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'50',subject:'math',grade:'g3a',coins:0,
     xp:0,xpDay:{date:today(),count:0},
     limit:defaultLimit,daily:newDay(),cropDay:{date:today(),count:0},fishingDay:{date:today(),count:0},
     mushroomDay:{date:today(),count:0},harvestToday:newHarvest(),blessing:{date:'',surprise:''},
@@ -202,7 +203,8 @@ export function validate(state){
     ? typeof q.answer==='string'&&q.answer.length<=100
     : sameValue(evaluate(q.a,q.op,q.b),q.answer))
   if(!state||state.version!==1||!has(levels,state.level)||
-    (state.grade!==null&&state.grade!==undefined&&!has(grades,state.grade))||!has(animals,state.active)||
+    (state.grade!==null&&state.grade!==undefined&&!has(grades,state.grade))||
+    (state.subject!==null&&state.subject!==undefined&&!has(subjects,state.subject))||!has(animals,state.active)||
     typeof state.sound!=='boolean'||typeof state.music!=='boolean'||typeof state.today!=='string'||
     !['coins','total','first','harvests','rounds'].every(k=>int(state[k]))||
     (Object.hasOwn(state,'limit')&&!rewardLimits.includes(state.limit))||
@@ -228,7 +230,8 @@ export function validate(state){
   if(firstInHistory>state.first||state.recent.length-firstInHistory>state.total-state.first)throw Error('练习记录不完整')
   if(!Object.hasOwn(state,'morningAt'))state.morningAt=0
   if(!int(state.morningAt,8e15))throw Error('小岛时间不完整')
-  if(!Object.hasOwn(state,'grade'))state.grade=null
+  if(!has(grades,state.grade))state.grade='g3a'
+  if(!has(subjects,state.subject))state.subject='math'
   if(!Object.hasOwn(state,'ownsShip'))state.ownsShip=false
   if(!Object.hasOwn(state,'reefStars'))state.reefStars=0
   if(!Object.hasOwn(state,'diving'))state.diving=freshDive()
@@ -615,7 +618,7 @@ export function gather(s,id){
 }
 const currentQuestions=new WeakMap()
 export function question(s){
-  const q={...nextQuestion(s.grade||s.level,s.last),tried:[],hint:null,done:false}
+  const q={...nextQuestion(s.grade,s.last,s.subject),tried:[],hint:null,done:false}
   currentQuestions.set(s,{q,date:today()})
   return q
 }

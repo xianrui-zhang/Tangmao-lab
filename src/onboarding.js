@@ -1,6 +1,6 @@
 import {icon} from './icons.js'
 import {openAvatarEditor} from './avatarEditor.js'
-import {levels, grades} from './game.js'
+import {subjects, grades} from './game.js'
 import './parents.css'
 import './onboarding.css'
 
@@ -28,7 +28,7 @@ function welcomeDialog() {
         '<ol class="onboarding-steps">' +
           '<li><b>形象和昵称</b><span>给小岛主起个名字，挑一身喜欢的打扮。</span></li>' +
           '<li><b>家长密码和游玩时间</b><span>设置家长密码、每日时长和游玩截止时间。</span></li>' +
-          '<li><b>年级或难度</b><span>按年级出题，或选一个合适的数学题难度。</span></li>' +
+          '<li><b>科目和年级</b><span>从语文、数学、英语中选一科，按年级出题。</span></li>' +
           '<li><b>星光时间银行</b><span>完成小任务攒星光，家长可以选择是否允许加时。</span></li>' +
         '</ol>' +
         '<small>设置只保存在本机的这个浏览器里。完成后就可以上岛玩啦。</small>' +
@@ -173,23 +173,26 @@ function difficultyDialog(s, commit) {
     const dialog = document.createElement('dialog')
     dialog.className = 'family-dialog onboarding-dialog onboarding-difficulty'
     dialog.setAttribute('aria-labelledby', 'onboarding-difficulty-title')
-    const current = s.grade ? 'grade:' + s.grade : 'level:' + (Object.hasOwn(levels, s.level) ? s.level : '50')
-    const option = (value, label) =>
+    const current = {
+      subject: 'subject:' + (s.subject || 'math'),
+      grade: 'grade:' + (s.grade || 'g3a')
+    }
+    const option = (value, label, group) =>
       '<label class="onboarding-level">' +
-        '<input type="radio" name="onboarding-level" value="' + value + '"' + (value === current ? ' checked' : '') + '>' +
+        '<input type="radio" name="onboarding-' + group + '" value="' + value + '"' + (value === current[group] ? ' checked' : '') + '>' +
         '<span>' + label + '</span>' +
       '</label>'
     dialog.innerHTML =
       '<form>' +
-        '<header><h2 id="onboarding-difficulty-title" tabindex="-1">' + icon('math') + '选择年级或难度</h2></header>' +
-        '<p>按年级出题更贴合课本，也可以直接按数学题难度选。之后可以在岛上的设置里调整。</p>' +
+        '<header><h2 id="onboarding-difficulty-title" tabindex="-1">' + icon('math') + '选择科目和年级</h2></header>' +
+        '<p>从语文、数学、英语中选一科，按课本年级出题。之后可以在岛上的设置里调整。</p>' +
+        '<h3>科目</h3>' +
+        '<div class="onboarding-levels" role="radiogroup" aria-label="科目">' +
+          Object.entries(subjects).map(([key, label]) => option('subject:' + key, label, 'subject')).join('') +
+        '</div>' +
         '<h3>按年级出题</h3>' +
         '<div class="onboarding-levels" role="radiogroup" aria-label="年级">' +
-          Object.entries(grades).map(([key, label]) => option('grade:' + key, label)).join('') +
-        '</div>' +
-        '<h3>或按数学难度</h3>' +
-        '<div class="onboarding-levels" role="radiogroup" aria-label="题目难度">' +
-          Object.entries(levels).map(([key, label]) => option('level:' + key, label)).join('') +
+          Object.entries(grades).map(([key, label]) => option('grade:' + key, label, 'grade')).join('') +
         '</div>' +
         '<button type="submit">' + icon('check') + '用这个设置</button>' +
       '</form>'
@@ -197,19 +200,21 @@ function difficultyDialog(s, commit) {
     const form = dialog.querySelector('form')
     form.addEventListener('submit', ev => {
       ev.preventDefault()
-      const picked = dialog.querySelector('input[name="onboarding-level"]:checked')?.value
-      if (!picked) return
-      const [kind, key] = picked.split(':')
-      if (kind === 'grade' && Object.hasOwn(grades, key)) s.grade = key
-      else if (kind === 'level' && Object.hasOwn(levels, key)) { s.grade = null; s.level = key }
-      else return
+      const subject = dialog.querySelector('input[name="onboarding-subject"]:checked')?.value
+      const grade = dialog.querySelector('input[name="onboarding-grade"]:checked')?.value
+      if (!subject || !grade) return
+      const subjectKey = subject.slice('subject:'.length)
+      const gradeKey = grade.slice('grade:'.length)
+      if (!Object.hasOwn(subjects, subjectKey) || !Object.hasOwn(grades, gradeKey)) return
+      s.subject = subjectKey
+      s.grade = gradeKey
       commit?.()
       removeDialog(dialog)
       resolve()
     })
     document.body.append(dialog)
     dialog.showModal()
-    dialog.querySelector('input[name="onboarding-level"]:checked')?.focus()
+    dialog.querySelector('input[name="onboarding-subject"]:checked')?.focus()
   })
 }
 
